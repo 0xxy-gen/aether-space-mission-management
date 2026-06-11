@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { MILESTONES, Milestone, DocStatus } from "@/lib/milestones";
 import { MilestoneCard } from "@/components/MilestoneCard";
-import { Progress } from "@/components/ui/progress";
 
 function overallProgress(milestones: Milestone[]) {
   const all = milestones.flatMap((m) => [...m.customerDocs, ...m.rideDocs]);
@@ -28,10 +27,7 @@ export function Dashboard() {
       prev.map((m) => {
         if (m.id !== milestoneId) return m;
         const field = party === "customer" ? "customerDocs" : "rideDocs";
-        return {
-          ...m,
-          [field]: m[field].map((d) => (d.id === docId ? { ...d, status } : d)),
-        };
+        return { ...m, [field]: m[field].map((d) => (d.id === docId ? { ...d, status } : d)) };
       })
     );
   }
@@ -40,34 +36,55 @@ export function Dashboard() {
     setMilestones((prev) =>
       prev.map((m) => {
         if (m.id !== milestoneId || !m.hardware) return m;
-        const hardware = m.hardware.map((hw, i) => (i === itemIndex ? { ...hw, status } : hw));
-        return { ...m, hardware };
+        return { ...m, hardware: m.hardware.map((hw, i) => (i === itemIndex ? { ...hw, status } : hw)) };
       })
     );
   }
 
   const progress = overallProgress(milestones);
+  const activeMilestone = milestones.find((m) => m.id === active)!;
+  const activeIdx = milestones.findIndex((m) => m.id === active);
 
   return (
-    <div className="flex h-screen bg-zinc-950 text-zinc-100 overflow-hidden" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+    <div className="flex h-screen bg-black text-white overflow-hidden" style={{ fontFamily: "var(--font-inter), Inter, sans-serif" }}>
+
       {/* Sidebar */}
-      <aside className="w-64 flex-shrink-0 border-r border-zinc-800 flex flex-col">
-        <div className="p-5 border-b border-zinc-800">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-lg font-bold tracking-tight text-zinc-100">AETHER</span>
-            <span className="text-xs text-zinc-500 font-mono uppercase tracking-widest mt-0.5">Mission</span>
+      <aside className="w-64 flex-shrink-0 flex flex-col bg-[#080808]" style={{ borderRight: "1px solid rgba(255,255,255,0.08)" }}>
+
+        {/* Logo */}
+        <div className="px-6 py-5" style={{ borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
+          <div className="flex items-baseline gap-3">
+            <span className="text-white font-semibold tracking-[0.15em] uppercase text-sm" style={{ fontFamily: "var(--font-mono), monospace" }}>
+              AETHER
+            </span>
+            <span className="text-[10px] tracking-[0.3em] uppercase" style={{ fontFamily: "var(--font-mono), monospace", color: "rgba(255,255,255,0.3)" }}>
+              MISSION
+            </span>
           </div>
-          <p className="text-xs text-zinc-500 mt-0.5">Launch Management</p>
+          <p className="mt-0.5 text-[10px] tracking-[0.2em] uppercase" style={{ fontFamily: "var(--font-mono), monospace", color: "#00E5FF" }}>
+            Launch Management
+          </p>
         </div>
 
-        <div className="px-5 py-4 border-b border-zinc-800">
-          <div className="flex justify-between text-xs text-zinc-500 mb-2">
-            <span>Overall completion</span>
-            <span className="font-mono text-blue-400">{progress}%</span>
+        {/* Progress */}
+        <div className="px-6 py-4" style={{ borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
+          <div className="flex justify-between items-center mb-2">
+            <span className="text-[9px] tracking-[0.3em] uppercase" style={{ fontFamily: "var(--font-mono), monospace", color: "rgba(255,255,255,0.35)" }}>
+              Overall Completion
+            </span>
+            <span className="text-[10px]" style={{ fontFamily: "var(--font-mono), monospace", color: "#00E5FF" }}>
+              {progress}%
+            </span>
           </div>
-          <Progress value={progress} className="h-1.5 bg-zinc-800 [&>div]:bg-blue-500" />
+          <div className="h-px bg-white/5 relative overflow-hidden">
+            <div
+              className="absolute top-0 left-0 h-full transition-all duration-500"
+              style={{ width: `${progress}%`, background: "linear-gradient(90deg, #00E5FF, rgba(0,229,255,0.3))" }}
+            />
+          </div>
         </div>
 
+        {/* Milestone nav */}
         <nav className="flex-1 overflow-y-auto py-2">
           {milestones.map((m) => {
             const pct = milestoneProgress(m);
@@ -76,86 +93,117 @@ export function Dashboard() {
               <button
                 key={m.id}
                 onClick={() => setActive(m.id)}
-                className={`w-full text-left px-5 py-3 flex items-center gap-3 transition-colors ${
-                  isActive
-                    ? "bg-zinc-800/80 border-l-2 border-blue-500"
-                    : "hover:bg-zinc-800/40 border-l-2 border-transparent"
-                }`}
+                className="w-full text-left px-6 py-3 flex items-center gap-3 transition-colors group"
+                style={{
+                  borderLeft: `2px solid ${isActive ? "#00E5FF" : "transparent"}`,
+                  background: isActive ? "rgba(0,229,255,0.04)" : "transparent",
+                }}
               >
                 <div className="flex-1 min-w-0">
-                  <p className={`text-xs font-mono tracking-wide ${isActive ? "text-blue-400" : "text-zinc-500"}`}>
+                  <p
+                    className="text-[9px] tracking-[0.3em] uppercase"
+                    style={{ fontFamily: "var(--font-mono), monospace", color: isActive ? "#00E5FF" : "rgba(255,255,255,0.3)" }}
+                  >
                     {m.offset}
                   </p>
-                  <p className={`text-sm truncate mt-0.5 ${isActive ? "text-zinc-100 font-medium" : "text-zinc-400"}`}>
+                  <p
+                    className="text-xs mt-0.5 truncate font-light"
+                    style={{ color: isActive ? "#fff" : "rgba(255,255,255,0.45)" }}
+                  >
                     {m.label}
                   </p>
                 </div>
                 <div
-                  className={`w-2 h-2 rounded-full flex-shrink-0 ${
-                    pct === 100
-                      ? "bg-emerald-500"
-                      : pct > 0
-                      ? "bg-blue-500"
-                      : "bg-zinc-700"
-                  }`}
+                  className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                  style={{
+                    background: pct === 100 ? "#00E5FF" : pct > 0 ? "rgba(0,229,255,0.4)" : "rgba(255,255,255,0.1)",
+                    boxShadow: pct === 100 ? "0 0 6px rgba(0,229,255,0.6)" : "none",
+                  }}
                 />
               </button>
             );
           })}
         </nav>
 
-        <div className="p-4 border-t border-zinc-800">
-          <p className="text-xs text-zinc-600">
-            Based on RIDE! LSA v2.0<br />
-            <span className="text-zinc-700">All times relative to Launch (L)</span>
+        {/* Footer */}
+        <div className="px-6 py-4" style={{ borderTop: "1px solid rgba(255,255,255,0.08)" }}>
+          <p className="text-[8px] tracking-[0.2em] uppercase leading-5" style={{ fontFamily: "var(--font-mono), monospace", color: "rgba(255,255,255,0.2)" }}>
+            RIDE! LSA v2.0<br />
+            T = relative to Launch
           </p>
         </div>
       </aside>
 
-      {/* Main content */}
+      {/* Main */}
       <main className="flex-1 overflow-y-auto">
-        <div className="sticky top-0 z-10 bg-zinc-950/90 backdrop-blur border-b border-zinc-800 px-8 py-4">
-          {milestones.filter((m) => m.id === active).map((m) => (
-            <div key={m.id}>
-              <span className="text-xs font-mono text-blue-400 tracking-widest uppercase">{m.offset}</span>
-              <h1 className="text-xl font-semibold text-zinc-100 mt-0.5">{m.label}</h1>
-            </div>
-          ))}
+
+        {/* Sticky header */}
+        <div
+          className="sticky top-0 z-10 px-8 py-4 flex items-center justify-between"
+          style={{
+            background: "rgba(0,0,0,0.85)",
+            backdropFilter: "blur(12px)",
+            borderBottom: "1px solid rgba(255,255,255,0.08)",
+          }}
+        >
+          <div>
+            <p className="text-[9px] tracking-[0.35em] uppercase mb-1" style={{ fontFamily: "var(--font-mono), monospace", color: "#00E5FF" }}>
+              {activeMilestone.offset}
+            </p>
+            <h1 className="text-lg font-light tracking-wide text-white">{activeMilestone.label}</h1>
+          </div>
+          {/* HUD-style latency indicator */}
+          <div className="text-right hidden lg:block">
+            <p className="text-[8px] tracking-[0.3em] uppercase" style={{ fontFamily: "var(--font-mono), monospace", color: "#00E5FF" }}>
+              Mission Status
+            </p>
+            <p className="text-[10px] font-light" style={{ fontFamily: "var(--font-mono), monospace", color: "rgba(255,255,255,0.4)" }}>
+              {progress}% complete
+            </p>
+          </div>
         </div>
 
-        <div className="px-8 py-6 max-w-3xl mx-auto space-y-4">
-          {milestones
-            .filter((m) => m.id === active)
-            .map((m) => (
-              <MilestoneCard
-                key={m.id}
-                milestone={m}
-                onDocChange={handleDocChange}
-                onHardwareChange={handleHardwareChange}
-              />
-            ))}
+        {/* Cyan gradient line */}
+        <div className="h-px" style={{ background: "linear-gradient(90deg, #00E5FF, transparent 60%)", opacity: 0.3 }} />
 
+        {/* Content */}
+        <div className="px-8 py-8 max-w-3xl space-y-4">
+          <MilestoneCard
+            milestone={activeMilestone}
+            onDocChange={handleDocChange}
+            onHardwareChange={handleHardwareChange}
+          />
+
+          {/* Nav buttons */}
           <div className="flex gap-3 pt-2">
-            {milestones.findIndex((m) => m.id === active) > 0 && (
+            {activeIdx > 0 && (
               <button
-                onClick={() => {
-                  const idx = milestones.findIndex((m) => m.id === active);
-                  setActive(milestones[idx - 1].id);
+                onClick={() => setActive(milestones[activeIdx - 1].id)}
+                className="text-[10px] tracking-[0.2em] uppercase transition-colors px-4 py-2.5"
+                style={{
+                  fontFamily: "var(--font-mono), monospace",
+                  color: "rgba(255,255,255,0.35)",
+                  border: "1px solid rgba(255,255,255,0.08)",
                 }}
-                className="text-xs text-zinc-500 hover:text-zinc-300 transition-colors px-3 py-2 border border-zinc-800 rounded-md hover:border-zinc-600"
+                onMouseEnter={e => { (e.target as HTMLElement).style.color = "#00E5FF"; (e.target as HTMLElement).style.borderColor = "rgba(0,229,255,0.3)"; }}
+                onMouseLeave={e => { (e.target as HTMLElement).style.color = "rgba(255,255,255,0.35)"; (e.target as HTMLElement).style.borderColor = "rgba(255,255,255,0.08)"; }}
               >
-                ← Previous milestone
+                ← Prev Milestone
               </button>
             )}
-            {milestones.findIndex((m) => m.id === active) < milestones.length - 1 && (
+            {activeIdx < milestones.length - 1 && (
               <button
-                onClick={() => {
-                  const idx = milestones.findIndex((m) => m.id === active);
-                  setActive(milestones[idx + 1].id);
+                onClick={() => setActive(milestones[activeIdx + 1].id)}
+                className="text-[10px] tracking-[0.2em] uppercase transition-colors px-4 py-2.5"
+                style={{
+                  fontFamily: "var(--font-mono), monospace",
+                  color: "rgba(255,255,255,0.35)",
+                  border: "1px solid rgba(255,255,255,0.08)",
                 }}
-                className="text-xs text-zinc-500 hover:text-zinc-300 transition-colors px-3 py-2 border border-zinc-800 rounded-md hover:border-zinc-600"
+                onMouseEnter={e => { (e.target as HTMLElement).style.color = "#00E5FF"; (e.target as HTMLElement).style.borderColor = "rgba(0,229,255,0.3)"; }}
+                onMouseLeave={e => { (e.target as HTMLElement).style.color = "rgba(255,255,255,0.35)"; (e.target as HTMLElement).style.borderColor = "rgba(255,255,255,0.08)"; }}
               >
-                Next milestone →
+                Next Milestone →
               </button>
             )}
           </div>
